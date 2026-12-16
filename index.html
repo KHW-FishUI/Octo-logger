@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>OctoLog</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OctoLog">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0e5e6f">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0;font:14px system-ui,-apple-system,sans-serif}[hidden]{display:none!important}</style>
+<style>
+/* OctoLog v2 (Djinda reef colours: teal #0e5e6f, rust #c85634, cream #f6e7d6): bench data entry for octopus lab processing (DPIRD octopus biological lab sheet).
+   Built on the Lab Logger v2 pattern: same look, storage, backups and update handling. */
+:root{
+  --bg:#e8edf0; --surface:#f8fafb; --raised:#ffffff; --ink:#0f1f29; --muted:#566771; --line:#c9d4da;
+  --accent:#0e5e6f; --on-accent:#ffffff; --accent-soft:#d6e9ec; --rust:#c85634;
+  --go:#1c7c45; --on-go:#ffffff; --go-s:#dcf0e3; --warn:#9c5300; --warn-soft:#fbe9d1; --danger:#b3261e; --danger-soft:#f8dedb;
+  --amb:#a85f00; --amb-s:#fbe9d1; --male:#2f6db5; --fem:#b0407a; --on-fam:#ffffff; --gen:#7a5a9a; --gen-s:#ece5f3;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:10px;
+}
+:root[data-theme="dark"]{
+  --bg:#0b1216; --surface:#121e26; --raised:#17272f; --ink:#e2ebef; --muted:#8fa1ab; --line:#27404b;
+  --accent:#5fb8c4; --on-accent:#05202a; --accent-soft:#143a42; --rust:#e07a52;
+  --go:#3ab36a; --on-go:#04200e; --go-s:#123220; --warn:#f0a446; --warn-soft:#3a2810; --danger:#f0776d; --danger-soft:#3b1a17;
+  --amb:#f0a446; --amb-s:#3a2810; --male:#6aa0e0; --fem:#e07ab0; --on-fam:#0b1216; --gen:#a98bc9; --gen-s:#2a2236;
+  color-scheme:dark}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.35;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;min-height:0}
+main{overflow:auto;padding-inline:14px;padding-block:0 16px;min-height:0}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.02em;color:var(--rust)}
+.stn{display:flex;flex-direction:column;min-width:0;max-width:340px}
+.stn b{font-family:var(--f-display);font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stn span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.ok{border-color:var(--go);color:var(--go)}
+.pill.bad{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+.uibtn{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;min-height:30px;border-radius:999px;border:1px solid var(--line);background:var(--raised);color:var(--ink);cursor:pointer;white-space:nowrap}
+.bk.ok{border-color:var(--go);color:var(--go)}.bk.amb{border-color:var(--amb);color:var(--amb);background:var(--amb-s)}.bk.red{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+.nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.nav button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--raised);font-weight:600;cursor:pointer}
+.nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+.lbl{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.btn{min-height:52px;border:1px solid var(--line);background:var(--raised);border-radius:var(--r);font-weight:600;font-size:16px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;padding:4px 8px}
+.btn:active{transform:translateY(1px)}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:focus-visible,.nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.uibtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn.danger.armed,.btn.danger.solid{background:var(--danger);color:var(--on-fam)}
+.btn.primary{background:var(--go);border-color:var(--go);color:var(--on-go)}
+.mini{min-height:40px;padding:0 12px;font-size:14px}
+
+/* entry */
+.entry{display:grid;grid-template-columns:minmax(250px,.9fr) minmax(300px,1fr) minmax(320px,1.15fr);gap:12px;padding-block:12px}
+.recent{grid-column:1/-1}
+@media (max-width:1000px){.entry{grid-template-columns:1fr 1fr}.col-sp{grid-column:1/-1}}
+@media (max-width:640px){.entry{grid-template-columns:1fr}}
+.codebox{border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r);padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.codebox b{font-family:var(--f-mono);font-size:20px;letter-spacing:.02em;word-break:break-all}
+.codebox.edit{border-color:var(--amb);background:var(--amb-s)}
+.codebox.miss{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.spgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media (max-width:1000px){.spgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sp{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:6px 30px 6px 10px;min-height:56px;line-height:1.15}
+.sp .n{font-size:15px}
+.sp .s{font-size:11.5px;font-style:italic;font-weight:400;opacity:.75}
+.sp .a{font-family:var(--f-mono);font-size:11px;font-weight:700;opacity:.8}
+.cnt{position:absolute;top:6px;right:5px;font-family:var(--f-mono);font-size:12px;font-weight:700;min-width:22px;height:20px;padding:0 5px;border-radius:999px;background:var(--raised);color:var(--ink);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.search{min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--raised);padding:0 12px;width:100%}
+.splist{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.splist .sp{min-height:50px}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:flex;flex-direction:column;align-items:stretch;text-align:left;min-height:84px;padding:6px 10px;border:1px solid var(--line);background:var(--raised);border-radius:var(--r);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.tile .tl{font-family:var(--f-display);font-weight:600;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+.tile .tv{font-family:var(--f-mono);font-weight:700;font-size:36px;line-height:1.1;text-align:right;font-variant-numeric:tabular-nums}
+.tile .tv.empty{color:var(--line)}
+.tile.on{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--accent)}
+.tile.has:not(.on){border-color:var(--go)}
+.tile:disabled{opacity:.35}
+.tiles.small .tile{min-height:68px}.tiles.small .tv{font-size:26px}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.keypad .btn{min-height:62px;font-family:var(--f-mono);font-size:26px}
+.keypad .fn{font-family:var(--f-body);font-size:16px}
+.keypad .next{grid-column:span 1;background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-family:var(--f-body);font-size:18px}
+
+.group{display:flex;flex-direction:column;gap:6px}
+.seg{display:grid;gap:6px}
+.seg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.seg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.seg.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.seg.c6{grid-template-columns:repeat(6,minmax(0,1fr))}.seg.c7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.seg .btn{min-height:54px}
+.seg[data-f="sex"] .btn{font-size:15px;padding:4px 2px}
+.seg.stg .btn{font-family:var(--f-mono);font-size:22px;padding:0}
+.chip{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.chip small{font-size:11px;font-weight:500;opacity:.8}
+.seg[data-f="sex"] [data-v="M"][aria-pressed="true"]{background:var(--male);border-color:var(--male);color:var(--on-fam)}
+.seg[data-f="sex"] [data-v="F"][aria-pressed="true"]{background:var(--fem);border-color:var(--fem);color:var(--on-fam)}
+.tog[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--on-go)}
+.tog{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.tog small{font-size:11.5px;font-weight:500;opacity:.85}
+.genbox{border:1px solid var(--gen);background:var(--gen-s);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px}
+.genbox .seg .btn{min-height:48px;font-size:15px}
+.genbox .seg .btn[aria-pressed="true"]{background:var(--gen);border-color:var(--gen);color:var(--on-fam)}
+.txt{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--raised);padding:0 12px;width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.row3{display:grid;grid-template-columns:1fr auto;gap:6px}
+.warn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;font-weight:600;font-size:14px}
+.warn ul{margin:4px 0 0;padding-left:18px;font-weight:500}
+.save{min-height:76px;font-size:24px;font-family:var(--f-display);letter-spacing:.05em;text-transform:uppercase;background:var(--go);border-color:var(--go);color:var(--on-go)}
+.save.confirm{background:var(--warn);border-color:var(--warn);color:var(--on-fam)}
+.save.edit{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.save small{display:block;font-family:var(--f-mono);font-size:14px;letter-spacing:0;text-transform:none;font-weight:500;opacity:.9}
+.lastfish{border:1px solid var(--go);background:var(--go-s);color:var(--go);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
+.lastfish b{font-family:var(--f-mono)}
+.blocked{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:24px 0;max-width:640px}
+
+/* tables */
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th{font-family:var(--f-display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12.5px;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr[data-id]{cursor:pointer}
+tbody tr[data-id]:hover td{background:var(--accent-soft)}
+tr.sel td{background:var(--amb-s)}
+td.mono{font-family:var(--f-mono);font-size:13px}
+td.num{text-align:right}
+.tag{font-size:11.5px;font-weight:700;padding:2px 6px;border-radius:5px;border:1px solid var(--line);margin-right:3px}
+.tag.g{border-color:var(--gen);color:var(--gen)}.tag.o{border-color:var(--accent);color:var(--accent)}.tag.h{border-color:var(--amb);color:var(--amb)}
+.empty td{color:var(--muted);font-style:italic}
+.delcell{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.confirmrow td{background:var(--danger-soft);white-space:normal}
+.confirmbar{display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.delq{font-weight:600;color:var(--danger);font-size:14px}
+.stat{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.stat.prog{border-color:var(--warn);color:var(--warn)}.stat.ok{border-color:var(--go);color:var(--go)}
+
+/* other pages */
+.page{padding-block:16px;display:flex;flex-direction:column;gap:14px;max-width:1150px}
+.page h2{font-family:var(--f-display);font-weight:700;font-size:26px;margin:0}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>label,.field>.flab{font-size:13px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{min-height:48px;border:1px solid var(--line);border-radius:8px;background:var(--raised);padding:6px 10px;width:100%}
+.field input:disabled{opacity:.6}
+.field.wide{grid-column:1/-1}.field.half{grid-column:span 2}
+@media (max-width:700px){.field.half{grid-column:1/-1}}
+.field textarea{min-height:70px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .btn{min-height:46px;padding:0 14px;font-size:15px}
+.chips .txt{width:200px;min-height:46px}
+.inl{display:flex;gap:6px;align-items:center}
+.inl input{flex:1;min-width:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.actions .btn{padding:0 18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs .btn{min-height:44px;padding:0 14px}
+textarea.csv{width:100%;min-height:300px;font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--raised);padding:10px;white-space:pre;overflow:auto}
+.tally{display:flex;flex-wrap:wrap;gap:6px}
+.tally span{border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:var(--raised);font-size:13.5px}
+.tally b{font-family:var(--f-mono)}
+.note{font-size:13.5px;color:var(--muted);max-width:75ch;margin:0}
+.bcards{display:flex;flex-direction:column;gap:8px}
+.bcard{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--raised)}
+.bcard.act{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.bcard h3{margin:0;font-family:var(--f-display);font-size:20px;font-weight:600}
+.bcard .code{font-family:var(--f-mono);font-size:14px;font-weight:700;color:var(--accent)}
+.bcard .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.bcard .acts .btn{min-height:48px;padding:0 16px}
+.dupe{background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger);border-radius:10px;padding:10px 14px;font-weight:600}
+.sptab input{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--raised);padding:0 8px;font-family:var(--f-mono)}
+.sptab input.ac{width:72px;text-transform:uppercase}.sptab input.cd{width:96px}
+.sptab select{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--raised)}
+.sptab td{padding:4px 8px}
+.sptab .btn{min-height:40px;min-width:48px;font-size:14px}
+.staffrow{display:grid;grid-template-columns:1fr 110px auto;gap:6px;align-items:center}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(5,12,16,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;max-width:620px;width:100%;max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.mbox h3{margin:0;font-family:var(--f-display);font-size:22px}
+.preview{font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--raised);padding:8px 10px;max-height:200px;overflow:auto;white-space:pre}
+.savefail{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-block:10px 0;padding:10px 14px;border-radius:10px;background:var(--danger);color:var(--on-fam);font-size:14.5px}
+.savefail .btn{min-height:44px;background:var(--raised);color:var(--ink);border-color:var(--raised)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .15s;pointer-events:none;z-index:40;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+.flash{animation:flash .4s ease-out}
+@keyframes flash{from{background:var(--go);color:var(--on-go)}to{}}
+@media (prefers-reduced-motion:reduce){.flash{animation:none}.toast{transition:none}}
+/* ---- v2 ---- */
+.seg.c8{grid-template-columns:repeat(8,minmax(0,1fr))}
+.seg.oto .btn{font-family:var(--f-mono);font-size:24px}
+.seg.oto .btn[aria-pressed="true"]{background:var(--go);border-color:var(--go);color:var(--on-go)}
+.tile .est{font-family:var(--f-body);font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--amb);border:1px solid var(--amb);border-radius:5px;padding:0 4px;margin-left:6px}
+.tile.estd .tv{color:var(--amb)}
+.tagbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-height:54px}
+.tagbtn small{font-size:11.5px;font-weight:500;opacity:.85}
+.tagbtn.has{background:var(--amb-s);border-color:var(--amb);color:var(--ink)}
+.convbtn{min-height:48px;text-align:left;font-family:var(--f-mono);font-size:15px;padding:4px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.2}
+.convbtn small{font-family:var(--f-body);font-size:12px;color:var(--muted);font-weight:500}
+.convbtn.empty{font-family:var(--f-body);color:var(--muted)}
+.cparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cparts input{min-height:56px;font-family:var(--f-mono);font-size:22px;text-align:center}
+.cresult{border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-family:var(--f-mono);font-size:16px}
+.cresult.bad{border-color:var(--warn);background:var(--warn-soft);color:var(--warn);font-family:var(--f-body)}
+.switch{display:flex;gap:10px;align-items:center}
+.switch .btn{min-width:110px}
+.eqbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px;align-items:end}
+/* ---- OctoLog additions ---- */
+.seg.c9{grid-template-columns:repeat(9,minmax(0,1fr))}
+.seg.arms .btn{font-family:var(--f-mono);font-size:22px;padding:0}
+.seg.stg4 .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;min-height:64px;padding:4px 2px}
+.seg.stg4 .btn b{font-family:var(--f-mono);font-size:22px}
+.seg.stg4 .btn small{font-size:10.5px;font-weight:500;opacity:.85;text-align:center}
+.gsi{display:flex;justify-content:space-between;align-items:baseline;border:1px dashed var(--line);border-radius:8px;padding:6px 12px;background:var(--raised)}
+.gsi b{font-family:var(--f-mono);font-size:24px}
+.vial{display:grid;grid-template-columns:110px 1fr auto;gap:6px;align-items:center}
+.vial .txt{font-family:var(--f-mono);font-size:20px;min-height:52px}
+.pfx{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--raised);min-height:52px;min-width:0}
+.pfx span{font-family:var(--f-mono);font-size:18px;color:var(--muted);padding-left:10px;white-space:nowrap}
+.pfx input{border:0!important;background:transparent!important;min-width:0;flex:1;padding-left:2px!important}
+.pfx.off{opacity:.4}
+.vial .tog{min-height:52px}
+.vial .txt:disabled{opacity:.4}
+.hdrmiss{color:var(--warn);font-weight:600}
+.online{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-block:10px 0;padding:10px 14px;border-radius:10px;background:var(--amb-s);border:1px solid var(--amb);color:var(--ink);font-size:14.5px}
+.online .btn{min-height:44px}
+.listedit textarea{min-height:120px;font-family:var(--f-mono);font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">OctoLog</div>
+    <div class="stn"><b id="bTitle">No sheet open</b><span id="bSub">—</span></div>
+    <div class="pills"><span class="pill" id="savePill">Saved</span><button class="uibtn bk" id="bkPill">Backup</button><button class="uibtn" id="themeBtn"></button></div>
+    <nav class="nav" id="nav">
+      <button data-v="batches">Sheets</button>
+      <button data-v="header">Header</button>
+      <button data-v="entry">Octopus entry</button>
+      <button data-v="sheet">Sheet view</button>
+      <button data-v="export">Export</button>
+      <button data-v="setup">Setup</button>
+    </nav>
+  </header>
+  <main id="main">
+    <div class="savefail" id="saveFail" role="alert" hidden><span><b>The last change could not be saved on this iPad.</b> Make a backup now, then check free space in iPad Settings.</span><button class="btn" id="bkNow2">Back up now</button></div>
+    <div class="online" id="onlineBar" hidden><span><b>You have reception.</b> <span id="onlineTxt"></span> Back up now so the data is off this iPad.</span><span class="actions"><button class="btn primary" id="bkNow4">Back up now</button><button class="btn" id="onlineNo">Later</button></span></div>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="modal" id="modal" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const APP_VERSION='v2';
+const APP_TAG='octo-logger', BK_PREFIX='octologger_backup_';
+const LS_KEY='octoLogger.v1', DB_NAME='octoLogger';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const z=n=>String(n).padStart(2,'0');
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
+const localDT=d=>`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+const hm=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':z(d.getHours())+':'+z(d.getMinutes())};
+const dmy=iso=>iso?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:'';
+
+/* ---------- reference lists ----------
+   Species: shown and exported by common name (scientific name underneath on the buttons). Western rock octopus
+   (Octopus djinda) is the default. "Other" asks for a name, which goes into the export's Species column. */
+const BASE_SP=[
+  {key:'OD',common:'Western rock octopus',sci:'Octopus djinda'},
+  {key:'MM',common:'Maori octopus',sci:'Macroctopus maorum'},
+  {key:'OC',common:'Day octopus',sci:'Octopus cyanea'},
+  {key:'CO',common:'Ornate octopus',sci:'Callistoctopus ornatus'},
+  {key:'OTH',common:'Other',sci:'type the species',other:true}];
+const SP_DEFAULT='OD';
+/* Maturity stages: Hart, Leporati, Marriott & Murphy 2016, Fisheries Research Report 270, Table 1.
+   Females I to IV; males I to III (no male stage IV). Stored and exported as 1 to 4. */
+const STAGES={
+  F:[['1','I','Ovary whitish, very small, no granulation'],['2','II','Ovary yellowish, signs of granulation'],['3','III','Ovary very large, yellow/orange (clear if laying); oviducts and oviducal glands enlarged'],['4','IV','Ovary flaccid, purple, few to no eggs (spent)']],
+  M:[['1','I','Spermatophoric organ transparent, whitish'],['2','II','Spermatophoric organ with white streaks of sperm'],['3','III',"Needham's sac full of spermatophores"]]};
+const ROMAN={'1':'I','2':'II','3':'III','4':'IV'};
+const SEX=[['M','Male'],['F','Female'],['U','Unknown']];
+/* Header lists: editable in Setup. Locations carry a short code for the sample ID. */
+const LISTS0={
+  location:[['Esperance','ESP'],['Bunbury','BUN'],['Augusta','AUG'],['Albany','ALB'],['Bremer Bay','BRE'],['Jurien Bay','JUR'],['Lancelin','LAN']],
+  site:[],
+  vessel:['A62','F908','G444']};
+const SURVEYS=[['Depletion','DEP'],['Population','POP']];
+const METHODS=[['Active','A'],['Passive','P']];
+const MAX_WT=4000; /* g: total weight above this is queried */
+/* Range flags (warn, second tap saves anyway). Edit here to change. */
+const LIMITS={tl:[1200,'Total length','mm'],wt:[MAX_WT,'Total weight','g'],ml:[400,'Mantle length','mm'],mw:[1200,'Mantle weight','g'],gwt:[500,'Gonad weight','g'],swt:[1,'Stylet weight','g']};
+/* Depletion samples have no total length or total weight: those fields start as NA on depletion sheets. */
+const NA='NA';const isNA=v=>v===NA;
+/* Keypad tiles in bench order. dp = decimals allowed. */
+const TILES={tl:{l:'Total length',u:'mm',max:4,dp:0},wt:{l:'Total wt',u:'g',max:5,dp:1},ml:{l:'Mantle length',u:'mm',max:4,dp:0},mw:{l:'Mantle wt',u:'g',max:5,dp:1},
+  gwt:{l:'Gonad wt',u:'g',max:4,dp:2},swt:{l:'Stylet wt',u:'g',max:3,dp:3}};
+const TILE_ORDER=['tl','wt','ml','mw','gwt','swt'];
+
+/* ---------- state ---------- */
+let S=null, view='batches';
+/* After each save the species and the "stylet taken" / "genetics taken" choices carry over to the next octopus,
+   and the stylet and genetics codes move on to the next number in sequence. Arms reset to 8. */
+function blankCur(keep){const k=keep||{};return {sp:k.sp||SP_DEFAULT,spOther:k.spOther||'',tl:'',wt:'',ml:'',mw:'',gwt:'',swt:'',arms:'8',sex:'',stage:'',
+  stTaken:k.stTaken!==false,stylet:'',genTaken:k.genTaken!==false,gcode:'',gsub:false,gsubCode:'',cmt:'',focus:'tl',editId:null,ack:false,warn:[]}}
+function withCodes(c){if(!c.editId){const b=S&&activeB();if(b&&b.h.surveyType==='Depletion'&&!c.naInit){c.naInit=true;if(c.tl==='')c.tl=NA;if(c.wt==='')c.wt=NA;if(c.focus==='tl')c.focus='ml'}if(c.stTaken&&!c.stylet)c.stylet=S.seq.stylet||'';if(c.genTaken&&!c.gcode)c.gcode=S.seq.gen||''}return c}
+function defaultHeader(prev){const p=prev||{},t=todayISO();
+  return {surveyType:p.surveyType||'',surveyNo:p.surveyNo||'',method:p.method||'',location:p.location||'',site:p.site||'',depth:'',dateCol:t,
+    vessel:p.vessel||'',logbook:'',procBy:(p.procBy||[]).slice(),procDate:t,scribe:p.scribe||'',comments:'',dev:S?S.devCode:''}}
+function fresh(){return {app:APP_TAG,schema:1,devName:'',devCode:'',staff:[],lists:JSON.parse(JSON.stringify(LISTS0)),batches:[],fish:[],issued:{},
+  seq:{stylet:'',gen:''},skipped:[],active:null,cur:blankCur(),ui:{theme:'light'},backup:null,savedAt:''}}
+function fillDefaults(s){const f=fresh();Object.keys(f).forEach(k=>{if(s[k]==null)s[k]=f[k]});
+  Object.keys(f.lists).forEach(k=>{if(!s.lists[k])s.lists[k]=f.lists[k]});
+  s.batches.forEach(b=>{if(b.h.dev==null)b.h.dev=s.devCode||''});
+  s.cur=Object.assign(blankCur(),s.cur||{});return s}
+const activeB=()=>S.batches.find(b=>b.id===S.active)||null;
+const bFish=id=>S.fish.filter(f=>f.batch===id);
+const spBy=k=>BASE_SP.find(s=>s.key===k)||null;
+const spName=(k,o)=>{const s=spBy(k);return s?(s.other?(o?'Other: '+o:'Other'):s.common):(k||'')};
+const spNameF=f=>spName(f.sp,f.spOther);
+const locCode=n=>{const l=S.lists.location.find(x=>x[0]===n);return l?l[1]:String(n||'').replace(/[^A-Za-z0-9]/g,'').slice(0,3).toUpperCase()};
+const svCode=n=>{const s=SURVEYS.find(x=>x[0]===n);return s?s[1]:''};
+const mCode=n=>{const m=METHODS.find(x=>x[0]===n);return m?m[1]:''};
+/* Numbers in the sample ID are always 3 digits: survey 3 -> 003, sample 1 -> 001. */
+const pad3=v=>{v=String(v==null?'':v).trim();return /^\d+$/.test(v)?String(+v).padStart(3,'0'):v};
+const siteCode=n=>String(n||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+
+/* ---------- sample IDs ----------
+   Depletion:  survey_year_location_surveyNo_method_iPad_sample   e.g. DEP_2026_ESP_003_A_K1_001
+   Population: survey_year_location_site_iPad_sample              e.g. POP_2026_ALB_SITE1_K1_001
+   The iPad code is typed in Setup. It is copied into each sheet's header when the sheet starts, so changing it
+   later only affects new sheets, and two iPads with different codes can never issue the same ID.
+   Sample numbers run on from the highest number already issued on this iPad with the same prefix,
+   so a second sheet for the same survey carries on the count. Every ID issued (including deleted ones)
+   is kept in S.issued and never issued again. */
+function idParts(h){const yr=(h.dateCol||'').slice(0,4);
+  if(h.surveyType==='Depletion')return [['Survey type',svCode(h.surveyType)],['Year (date collected)',yr],['Location',h.location&&locCode(h.location)],['Survey no.',pad3(h.surveyNo)],['Method',mCode(h.method)],['iPad code',h.dev]];
+  if(h.surveyType==='Population')return [['Survey type',svCode(h.surveyType)],['Year (date collected)',yr],['Location',h.location&&locCode(h.location)],['Site',siteCode(h.site)],['iPad code',h.dev]];
+  return [['Survey type','']]}
+function codeMissing(b){if(!b)return 'Open or start a sheet first';
+  const miss=idParts(b.h).filter(p=>!p[1]).map(p=>p[0]);return miss.length?'Fill in the header for the sample ID: '+miss.join(', '):''}
+const idPrefix=h=>idParts(h).map(p=>p[1]).join('_')+'_';
+const codeNo=c=>{const m=/_(\d+)$/.exec(c||'');return m?+m[1]:0};
+function nextCode(b){const p=idPrefix(b.h);let n=0;
+  for(const c in S.issued)if(c.startsWith(p)&&/^\d+$/.test(c.slice(p.length)))n=Math.max(n,codeNo(c));
+  S.fish.forEach(f=>{if(f.code&&f.code.startsWith(p))n=Math.max(n,codeNo(f.code))});
+  let code;do{n++;code=p+String(n).padStart(3,'0')}while(S.issued[code]);return code}
+function dupCodes(){const seen=new Map(),d=new Set();S.fish.forEach(f=>{if(seen.has(f.code))d.add(f.code);seen.set(f.code,1)});return [...d]}
+
+/* ---------- pre-printed vial codes ----------
+   The first code of a roll is typed (or scanned) once; after that each octopus gets the next one.
+   incCode keeps any letters and leading zeros: ST00099 -> ST00100, G-12 -> G-13. */
+/* Pre-printed labels share a fixed prefix; staff only key the label number. */
+const PFX={stylet:'OCT_S_',gcode:'OCT_G_',gsubCode:'OCT_G_'};
+const pfxOf=k=>PFX[k]||(k==='gen'?PFX.gcode:'');
+const stripPfx=(k,v)=>{v=String(v||'');const p=pfxOf(k);return p&&v.startsWith(p)?v.slice(p.length):v};
+const addPfx=(k,v)=>{v=String(v||'').trim().toUpperCase();if(!v)return '';const p=pfxOf(k);return p&&!v.startsWith(p)?p+v:v};
+function incCode(c){c=String(c||'').trim();const m=/^(.*?)(\d+)(\D*)$/.exec(c);if(!m)return '';
+  const n=String(+m[2]+1).padStart(m[2].length,'0');return m[1]+n+m[3]}
+function codeUsed(k,code,exceptId){return !!code&&S.fish.some(f=>f.id!==exceptId&&f[k]===code)}
+
+/* ---------- storage: two independent copies on the iPad (as Catch Logger / Lab Logger) ---------- */
+let db=null,dbOk=null,lsOk=true,writing=Promise.resolve(),pend=false;const savedJson=new Map();
+function openDB(){return new Promise(res=>{try{const rq=indexedDB.open(DB_NAME,1);
+  rq.onupgradeneeded=()=>{const d=rq.result;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta');if(!d.objectStoreNames.contains('fish'))d.createObjectStore('fish',{keyPath:'id'})};
+  rq.onsuccess=()=>res(rq.result);rq.onerror=()=>res(null);rq.onblocked=()=>res(null)}catch(e){res(null)}})}
+function idbLoad(){return new Promise(res=>{try{const tx=db.transaction(['meta','fish'],'readonly');let meta=null,fs=[];
+  tx.objectStore('meta').get('state').onsuccess=e=>{meta=e.target.result||null};tx.objectStore('fish').getAll().onsuccess=e=>{fs=e.target.result||[]};
+  tx.oncomplete=()=>res(meta?Object.assign({},meta,{fish:fs}):null);tx.onerror=tx.onabort=()=>res(null)}catch(e){res(null)}})}
+function idbWrite(){return new Promise(res=>{try{const meta=Object.assign({},S);delete meta.fish;
+  const tx=db.transaction(['meta','fish'],'readwrite'),os=tx.objectStore('fish'),seen=new Set(),changed=[];
+  S.fish.forEach(r=>{seen.add(r.id);const j=JSON.stringify(r);if(savedJson.get(r.id)!==j){os.put(JSON.parse(j));changed.push([r.id,j])}});
+  const gone=[...savedJson.keys()].filter(id=>!seen.has(id));gone.forEach(id=>os.delete(id));
+  tx.objectStore('meta').put(JSON.parse(JSON.stringify(meta)),'state');
+  tx.oncomplete=()=>{changed.forEach(([i,j])=>savedJson.set(i,j));gone.forEach(i=>savedJson.delete(i));res(true)};
+  tx.onerror=tx.onabort=()=>res(false)}catch(e){res(false)}})}
+function lsLoad(){try{const t=localStorage.getItem(LS_KEY);if(t)return JSON.parse(t)}catch(e){}return null}
+function save(){S.savedAt=new Date().toISOString();
+  lsOk=true;try{localStorage.setItem(LS_KEY,JSON.stringify(S))}catch(e){lsOk=false}
+  if(db){if(!pend){pend=true;writing=writing.then(()=>{pend=false;return idbWrite()}).then(ok=>{dbOk=ok;saveStatus()})}}else dbOk=false;
+  saveStatus()}
+function saveStatus(){const ok=lsOk||dbOk===true||(dbOk===null&&!!db),p=$('#savePill');
+  p.textContent=ok?'Saved on device':'NOT SAVING';p.className='pill '+(ok?'ok':'bad');$('#saveFail').hidden=ok;renderBk()}
+
+/* ---------- backups ---------- */
+function bkLevel(){const bk=S.backup&&S.backup.at?new Date(S.backup.at):null;
+  const since=S.fish.filter(r=>!bk||new Date(r.edited||r.ts)>bk).length,mins=bk?(Date.now()-bk)/60000:Infinity;
+  if(!S.fish.length)return {lvl:'ok',txt:'No data yet',since:0};
+  if(!bk)return {lvl:'red',txt:`Not backed up · ${since} octopus`,since};
+  const lvl=since===0?'ok':(since>=150||mins>=240)?'red':(since>=50||mins>=120)?'amb':'ok';
+  return {lvl,txt:`Backup ${hm(S.backup.at)}${since?` · ${since} since`:' · up to date'}`,since}}
+function renderBk(){const b=$('#bkPill');if(!b||!S)return;const {lvl,txt}=bkLevel();b.textContent=txt;b.className='uibtn bk '+lvl;onlineCheck()}
+setInterval(()=>{try{renderBk()}catch(e){}},60000);
+/* Offline first: when the iPad gets reception and there is un-backed-up data, offer a backup (dismissable for an hour). */
+let onlineSnooze=0;
+function onlineCheck(){const bar=$('#onlineBar');if(!bar||!S)return;const {since}=bkLevel();
+  const show=navigator.onLine&&since>0&&Date.now()>onlineSnooze;bar.hidden=!show;if(show)$('#onlineTxt').textContent=`${since} octopus not backed up yet.`}
+window.addEventListener('online',onlineCheck);window.addEventListener('offline',onlineCheck);
+function stampName(){const d=new Date();return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`}
+const devTag=()=>(S.devName||'ipad').replace(/[^A-Za-z0-9]+/g,'-').slice(0,20);
+async function fullBackup(){
+  const name=`${BK_PREFIX}${devTag()}_${stampName()}.json`;
+  const body=JSON.stringify({app:APP_TAG,format:1,appVersion:APP_VERSION,exportedAt:new Date().toISOString(),device:S.devName,
+    counts:{sheets:S.batches.length,octopus:S.fish.length},state:S});
+  const ok=await shareFiles([new File([body],name,{type:'application/json'})],name,`Backup saved (${S.fish.length} octopus)`);
+  if(ok){S.backup={at:new Date().toISOString()};save()}return ok}
+/* iOS only shares straight after a tap; if that fails, offer a "ready" button. */
+async function shareFiles(files,title,okMsg){
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title});toast(okMsg);return true}}
+  catch(e){if(e&&e.name==='AbortError'){toast('Cancelled. Data is still on this iPad');return false}
+    if(e&&e.name==='NotAllowedError')return readyToShare(files,title,okMsg)}
+  if(window.top!==window.self){toast('Files save from the installed app, not this preview');return false}
+  files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)},i*600));
+  toast(okMsg);return true}
+function readyToShare(files,title,okMsg){return new Promise(res=>{
+  modal(`<h3>Ready to save</h3><p class="note">${files.length} file(s) prepared.</p><div class="actions"><button class="btn primary" id="mGo">Save / share now</button><button class="btn" id="mNo">Cancel</button></div>`);
+  $('#mGo').onclick=async()=>{closeModal();try{await navigator.share({files,title});toast(okMsg);res(true)}catch(e){toast('Not saved');res(false)}};
+  $('#mNo').onclick=()=>{closeModal();res(false)}})}
+
+/* ---------- small UI helpers ---------- */
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+function modal(html){const m=$('#modal');m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false}
+function closeModal(){const m=$('#modal');m.hidden=true;m.innerHTML=''}
+function armed(btn,label,fn){
+  if(btn.dataset.armed==='1'){btn.dataset.armed='';btn.classList.remove('armed');fn();return}
+  const old=btn.textContent;btn.dataset.armed='1';btn.classList.add('armed');btn.textContent=label;
+  setTimeout(()=>{if(btn.dataset.armed==='1'){btn.dataset.armed='';btn.classList.remove('armed');btn.textContent=old}},3000)}
+function copyText(txt,okMsg,ta){const p=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject();
+  p.then(()=>toast(okMsg)).catch(()=>{if(ta){ta.focus();ta.select();toast('Selected. Use the system Copy')}else toast('Copy not available here')})}
+function applyUi(){const t=(S.ui&&S.ui.theme)||'light';document.documentElement.dataset.theme=t;$('#themeBtn').textContent=t==='dark'?'Light mode':'Dark mode'}
+$('#themeBtn').onclick=()=>{S.ui.theme=S.ui.theme==='dark'?'light':'dark';applyUi();save()};
+$('#bkPill').onclick=()=>fullBackup();$('#bkNow2').onclick=()=>fullBackup();$('#bkNow4').onclick=()=>fullBackup();
+$('#onlineNo').onclick=()=>{onlineSnooze=Date.now()+3600000;onlineCheck()};
+$('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)};
+
+function sheetTitle(b){return `${b.h.location||'No location'}${b.h.site?' · '+b.h.site:''} · ${dmy(b.h.dateCol)||'no date'}`}
+function renderTop(){const b=activeB();
+  $('#bTitle').textContent=b?sheetTitle(b):'No sheet open';
+  $('#bSub').textContent=b?`${b.h.surveyType||'survey ?'}${b.h.vessel?' · '+b.h.vessel:''} · ${bFish(b.id).length} octopus${hdrMissing(b).length?' · header incomplete':''}`:'Start or open a sheet';
+  document.querySelectorAll('#nav [data-v]').forEach(x=>x.setAttribute('aria-current',x.dataset.v===view?'page':'false'))}
+function show(v){view=v;const el=$('#view');el.className='';el.onclick=null;el.oninput=null;
+  ({batches:viewBatches,header:viewHeader,entry:viewEntry,sheet:viewSheet,export:viewExport,setup:viewSetup}[v]||viewBatches)();renderTop();$('#main').scrollTop=0}
+/* Header fields that can be filled in after the octopus are done (the usual routine). */
+const HDR_LATER=[['depth','Depth'],['vessel','Vessel'],['logbook','Logbook sheet / invoice no.'],['procBy','Processed by'],['procDate','Date processed']];
+function hdrMissing(b){return HDR_LATER.filter(([k])=>Array.isArray(b.h[k])?!b.h[k].length:!String(b.h[k]||'').trim()).map(x=>x[1])}
+
+/* ================= SHEETS ================= */
+function viewBatches(){const el=$('#view');el.className='page';
+  const dups=dupCodes(),bs=S.batches.slice().sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+  el.innerHTML=`<h2>Sheets</h2>
+  ${dups.length?`<div class="dupe">Duplicate sample IDs found (${dups.length}): ${esc(dups.slice(0,6).join(', '))}${dups.length>6?'…':''}. Fix them before exporting.</div>`:''}
+  ${S.devCode?'':'<div class="warn">This iPad has no iPad code yet. Set it in <b>Setup</b> before the first sheet; it goes into every sample ID so two iPads never issue the same ID.</div>'}
+  ${S.staff.length?'':'<div class="warn">No staff on this iPad yet. Add names in <b>Setup</b> so they can be picked as processor and data entry.</div>'}
+  <div class="actions"><button class="btn primary" id="newB">+ New sheet</button></div>
+  <p class="note">One sheet = one paper lab sheet: one survey, location and site, one collection date. The sample ID fields in the header must be filled in before the first octopus; everything else can be finished after processing.</p>
+  <div class="bcards">${bs.map(b=>{const fs=bFish(b.id),miss=hdrMissing(b);
+    return `<div class="bcard${b.id===S.active?' act':''}"><div><h3>${esc(sheetTitle(b))}</h3>
+      <div><span class="code">${esc(codeMissing(b)?'sample ID not set':idPrefix(b.h)+'###')}</span> <span class="stat ${b.done?'ok':fs.length?'prog':''}">${b.done?'Complete':fs.length?'In progress':'Empty'}</span></div>
+      <div class="muted small">${esc([b.h.surveyType,b.h.vessel,b.h.logbook&&('logbook '+b.h.logbook)].filter(Boolean).join(' · '))}</div>
+      ${miss.length?`<div class="small hdrmiss">Header still to fill: ${esc(miss.join(', '))}</div>`:''}
+      <div class="tally" style="margin-top:6px"><span>Octopus <b>${fs.length}</b></span></div></div>
+      <div class="acts"><button class="btn primary" data-open="${b.id}">Octopus entry</button><button class="btn" data-hdr="${b.id}">Header</button><button class="btn" data-sheet="${b.id}">Sheet</button><button class="btn" data-done="${b.id}">${b.done?'Reopen':'Mark complete'}</button><button class="btn danger" data-delb="${b.id}">Delete sheet</button></div></div>`}).join('')||'<p class="note">No sheets yet.</p>'}</div>`;
+  $('#newB').onclick=newBatch;
+  el.querySelectorAll('[data-open]').forEach(x=>x.onclick=()=>{activate(x.dataset.open);show('entry')});
+  el.querySelectorAll('[data-hdr]').forEach(x=>x.onclick=()=>{activate(x.dataset.hdr);show('header')});
+  el.querySelectorAll('[data-sheet]').forEach(x=>x.onclick=()=>{activate(x.dataset.sheet);show('sheet')});
+  el.querySelectorAll('[data-delb]').forEach(x=>x.onclick=()=>deleteSheet(x.dataset.delb));
+  el.querySelectorAll('[data-done]').forEach(x=>x.onclick=()=>{const b=S.batches.find(y=>y.id===x.dataset.done);
+    if(!b.done&&hdrMissing(b).length&&x.dataset.armed!=='1'){toast('Header still to fill: '+hdrMissing(b).join(', ')+'. Tap again to mark complete anyway')}
+    if(!b.done&&hdrMissing(b).length){armed(x,'Mark complete anyway',()=>{b.done=true;save();viewBatches()});return}
+    b.done=!b.done;save();viewBatches()})}
+/* Delete a whole sheet: asks first, offers a backup, and needs a second tap. Sample IDs it used are never issued again. */
+function deleteSheet(id){const b=S.batches.find(x=>x.id===id);if(!b)return;const n=bFish(id).length,{since}=bkLevel();
+  modal(`<h3>Delete this sheet?</h3><p class="note"><b>${esc(sheetTitle(b))}</b>${codeMissing(b)?'':' · '+esc(idPrefix(b.h))+'###'}<br>${n} octopus on this sheet will be deleted from this iPad. This cannot be undone.</p>
+  ${n&&since?`<p class="warn">${since} octopus are not backed up yet. Make a backup first if you might need this sheet.</p>`:''}
+  <div class="actions">${n?'<button class="btn" id="dbBk">Back up first</button>':''}<button class="btn danger" id="dbGo">Delete sheet</button><button class="btn" id="dbNo">Cancel</button></div>`);
+  const bk=$('#dbBk');if(bk)bk.onclick=()=>fullBackup();$('#dbNo').onclick=closeModal;
+  $('#dbGo').onclick=e=>armed(e.target,`Tap again to delete ${n} octopus`,()=>{bFish(id).forEach(f=>{if(S.issued[f.code])S.issued[f.code].st='deleted'});
+    S.fish=S.fish.filter(f=>f.batch!==id);S.batches=S.batches.filter(x=>x.id!==id);if(S.active===id){S.active=null;S.cur=withCodes(blankCur(S.cur))}
+    save();closeModal();toast('Sheet deleted');show('batches')})}
+function activate(id){if(S.active!==id){const keep=S.cur,last=bFish(id).slice(-1)[0];S.active=id;
+  S.cur=withCodes(blankCur({sp:last?last.sp:keep.sp,spOther:last?last.spOther:keep.spOther,stTaken:keep.stTaken,genTaken:keep.genTaken}))}save()}
+function newBatch(){const last=S.batches.slice().sort((a,b)=>String(b.created).localeCompare(String(a.created)))[0];
+  const b={id:uid(),created:new Date().toISOString(),done:false,h:defaultHeader(last&&last.h)};
+  S.batches.push(b);activate(b.id);toast('New sheet started. Fill in the header');show('header')}
+
+/* ================= HEADER ================= */
+function optChips(key,label,opts,h,allowOther,cls){const v=h[key]||'',other=allowOther&&v&&!opts.includes(v);
+  return `<div class="field ${cls||'wide'}"><span class="flab">${label}</span><div class="chips" data-chip="${key}"${allowOther?' data-other="1"':''}>
+    ${opts.map(o=>`<button class="btn" data-v="${esc(o)}" aria-pressed="${v===o}">${esc(o)}</button>`).join('')}
+    ${allowOther?`<button class="btn" data-v="__other" aria-pressed="${!!other}">Other…</button>
+    <input class="txt" data-otherfor="${key}" placeholder="Type other value" value="${other?esc(v):''}"${other?'':' hidden'} aria-label="${label} other value">`:''}</div></div>`}
+function staffChips(key,h,multi){const st=S.staff||[],cur=multi?(h[key]||[]):[h[key]];
+  return `<div class="chips" data-staff="${key}"${multi?' data-multi="1"':''}>${st.map(p=>`<button class="btn" data-init="${esc(p.init)}" aria-pressed="${cur.includes(p.init)}">${esc(p.name)}</button>`).join('')||'<span class="note">Add staff in Setup first.</span>'}</div>`}
+const ID_KEYS=['surveyType','surveyNo','method','location','site','dateCol','dev'];
+function viewHeader(){const el=$('#view');el.className='page';const b=activeB();
+  if(!b){el.innerHTML=`<h2>Header</h2><p class="note">No sheet is open.</p><div class="actions"><button class="btn primary" id="gb">Go to Sheets</button></div>`;$('#gb').onclick=()=>show('batches');return}
+  const h=b.h,n=bFish(b.id).length,lock=n>0,miss=codeMissing(b),later=hdrMissing(b);
+  const F=(k,l,t,x)=>`<div class="field ${x&&x.cls||''}"><label for="h_${k}">${l}</label><input id="h_${k}" data-h="${k}" type="${t||'text'}" value="${esc(h[k])}"${x&&x.im?` inputmode="${x.im}"`:''}${x&&x.ph?` placeholder="${esc(x.ph)}"`:''}${lock&&ID_KEYS.includes(k)?' disabled':''} autocomplete="off"></div>`;
+  const idChips=(key,label,opts,other)=>lock?`<div class="field"><span class="flab">${label}</span><div class="txt" style="display:flex;align-items:center;opacity:.6">${esc(h[key]||'—')}</div></div>`:optChips(key,label,opts,h,other);
+  el.innerHTML=`<h2>Sheet header</h2>
+  <div class="panel"><span class="lbl">Sample ID (fill in before the first octopus)</span>
+    <div class="codebox${miss?' miss':''}"><b>${esc(miss?miss:idPrefix(h)+'001')}</b><span class="small">${miss?'':'Each octopus gets the next number: '+esc(idPrefix(h))+'001, 002, …'}</span></div>
+    <div class="form">
+      ${idChips('surveyType','Survey type',SURVEYS.map(x=>x[0]))}
+      ${F('dateCol','Date collected','date')}
+      <div class="field"><span class="flab">iPad code (from Setup)</span><div class="txt" style="display:flex;align-items:center;font-family:var(--f-mono);${h.dev?'':'color:var(--warn)'}">${esc(h.dev||'not set: go to Setup')}</div></div>
+      ${idChips('location','Location',S.lists.location.map(x=>x[0]),true)}
+      ${h.surveyType==='Depletion'?F('surveyNo','Survey number','text',{im:'numeric'})+idChips('method','Method (trap)',METHODS.map(x=>x[0])):''}
+      ${h.surveyType==='Population'?idChips('site','Site',S.lists.site,true):''}
+    </div>
+    ${lock?`<p class="note">${n} octopus already have sample IDs, so these fields are locked. Use <b>Change sample ID fields</b> to change them for every octopus on this sheet at once.</p><div class="actions"><button class="btn" id="renB">Change sample ID fields…</button></div>`:''}
+  </div>
+  <div class="panel"><span class="lbl">Collection and processing ${later.length?`<span class="hdrmiss">· still to fill: ${esc(later.join(', '))}</span>`:''}</span>
+    <p class="note">These can be filled in after all the octopus are processed.</p><div class="form">
+    ${F('depth','Depth (m)','text',{im:'decimal'})}
+    ${optChips('vessel','Vessel',S.lists.vessel,h,true)}
+    ${F('logbook','Logbook sheet / invoice no.','text',{cls:'half',ph:'Commercial fishing return invoice no.'})}
+    <div class="field wide"><span class="flab">Processed by (one or more)</span>${staffChips('procBy',h,true)}</div>
+    ${F('procDate','Date processed','date')}
+    <div class="field wide"><span class="flab">Data entered by</span>${staffChips('scribe',h,false)}</div>
+    <div class="field wide"><label for="h_comments">Sheet comments</label><textarea id="h_comments" data-h="comments">${esc(h.comments)}</textarea></div>
+  </div></div>
+  <div class="actions"><button class="btn primary" id="toEntry">Go to octopus entry</button></div>`;
+  el.querySelectorAll('[data-h]').forEach(inp=>inp.addEventListener('input',()=>{h[inp.dataset.h]=inp.value;save();renderTop();
+    if(ID_KEYS.includes(inp.dataset.h)){const cb=el.querySelector('.codebox b'),m=codeMissing(b);cb.textContent=m?m:idPrefix(h)+'001';cb.parentNode.classList.toggle('miss',!!m)}}));
+  el.querySelectorAll('[data-h="dateCol"]').forEach(i=>i.addEventListener('change',()=>viewHeaderKeep()));
+  el.querySelectorAll('[data-chip]').forEach(g=>g.onclick=e=>{const bt=e.target.closest('[data-v]');if(!bt)return;const k=g.dataset.chip,inp=g.querySelector('[data-otherfor]');
+    if(bt.dataset.v==='__other'){inp.hidden=false;inp.focus();g.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===bt));return}
+    h[k]=h[k]===bt.dataset.v?'':bt.dataset.v;if(inp){inp.hidden=true;inp.value=''}
+    save();viewHeaderKeep()});
+  el.querySelectorAll('[data-otherfor]').forEach(inp=>{inp.addEventListener('input',()=>{h[inp.dataset.otherfor]=inp.value.trim();save();renderTop()});
+    inp.addEventListener('change',()=>{const v=inp.value.trim(),k=inp.dataset.otherfor;if(!v)return;
+      if(k==='location'){if(!S.lists.location.some(x=>x[0]===v))S.lists.location.push([v,locCode(v)])}
+      else if(S.lists[k]&&!S.lists[k].includes(v))S.lists[k].push(v);save();viewHeaderKeep()})});
+  el.querySelectorAll('[data-staff]').forEach(g=>g.onclick=e=>{const bt=e.target.closest('[data-init]');if(!bt)return;const i=bt.dataset.init,k=g.dataset.staff;
+    if(g.dataset.multi){const a=h[k]||[];h[k]=a.includes(i)?a.filter(x=>x!==i):a.concat(i)}else h[k]=h[k]===i?'':i;
+    save();viewHeaderKeep()});
+  const rb=$('#renB');if(rb)rb.onclick=()=>renameDialog(b);
+  $('#toEntry').onclick=()=>show('entry')}
+function viewHeaderKeep(){const y=$('#main').scrollTop;viewHeader();renderTop();$('#main').scrollTop=y}
+
+/* Change the sample ID fields after octopus have IDs: every ID on the sheet is rebuilt with the same sample number. */
+function renameDialog(b){const fs=bFish(b.id),t=Object.assign({},b.h);
+  const sel=(k,l,opts)=>`<div class="field"><label for="r_${k}">${l}</label><select id="r_${k}" data-r="${k}">${opts.map(o=>`<option${o===t[k]?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`;
+  modal(`<h3>Change sample ID fields</h3>
+  <p class="note">Rebuilds all ${fs.length} sample IDs on this sheet. Sample numbers stay the same. Old IDs are kept on record and never issued again. Relabel anything already written with the old ID.</p>
+  <div class="form">
+    ${sel('surveyType','Survey type',SURVEYS.map(x=>x[0]))}
+    <div class="field"><label for="r_dateCol">Date collected</label><input id="r_dateCol" data-r="dateCol" type="date" value="${esc(t.dateCol)}"></div>
+    ${sel('location','Location',[...new Set(['',...S.lists.location.map(x=>x[0]),t.location])])}
+    <div class="field"><label for="r_surveyNo">Survey number (depletion)</label><input id="r_surveyNo" data-r="surveyNo" value="${esc(t.surveyNo)}" inputmode="numeric"></div>
+    ${sel('method','Method (depletion)',['',...METHODS.map(x=>x[0])])}
+    <div class="field"><label for="r_site">Site (population)</label><input id="r_site" data-r="site" value="${esc(t.site)}"></div>
+    <div class="field"><label for="r_dev">iPad code</label><input id="r_dev" data-r="dev" value="${esc(t.dev)}" maxlength="4" style="text-transform:uppercase"></div>
+  </div>
+  <div class="preview" id="r_prev"></div><div id="r_msg"></div>
+  <div class="actions"><button class="btn primary" id="r_go">Change all</button><button class="btn" id="r_no">Cancel</button></div>`);
+  const calc=()=>{document.querySelectorAll('[data-r]').forEach(i=>t[i.dataset.r]=i.dataset.r==='dev'?i.value.trim().toUpperCase():i.value.trim());
+    const err=codeMissing({h:t}),np=idPrefix(t),own=new Set(fs.map(f=>f.code));
+    const pairs=fs.map(f=>[f,np+String(codeNo(f.code)).padStart(3,'0')]);
+    const clash=pairs.filter(([f,nc])=>nc!==f.code&&((S.issued[nc]&&S.issued[nc].b!==b.id)||S.fish.some(x=>x.code===nc&&!own.has(x.code))));
+    return {err,pairs,clash,same:pairs.every(([f,nc])=>f.code===nc)}};
+  const upd=()=>{const r=calc();$('#r_prev').textContent=r.pairs.slice(0,40).map(([f,nc])=>`${f.code}  →  ${nc}`).join('\n')+(r.pairs.length>40?`\n… ${r.pairs.length-40} more`:'');
+    $('#r_msg').innerHTML=r.err?`<p class="warn">${esc(r.err)}</p>`:r.clash.length?`<p class="warn">${r.clash.length} new ID(s) already exist on this iPad, e.g. ${esc(r.clash[0][1])}.</p>`:r.same?'<p class="note">No change to the IDs.</p>':'';
+    $('#r_go').disabled=!!(r.err||r.clash.length)};
+  document.querySelectorAll('[data-r]').forEach(i=>{i.addEventListener('input',upd);i.addEventListener('change',upd)});upd();
+  $('#r_no').onclick=closeModal;
+  $('#r_go').onclick=()=>{const r=calc();if(r.err||r.clash.length)return;const now=new Date().toISOString();
+    r.pairs.forEach(([f,nc])=>{if(nc===f.code)return;if(S.issued[f.code])S.issued[f.code].st='renamed:'+nc;S.issued[nc]={b:b.id,f:f.id,t:now,st:'active'};f.code=nc;f.edited=now});
+    ID_KEYS.forEach(k=>b.h[k]=t[k]);save();closeModal();toast(r.same?'Header updated':`Changed ${r.pairs.length} sample IDs`);show(view)}}
+
+/* ================= OCTOPUS ENTRY ================= */
+function viewEntry(){const el=$('#view');const b=activeB(),miss=codeMissing(b);
+  if(miss){el.className='page';el.innerHTML=`<div class="blocked"><h2>Octopus entry</h2><p class="warn">${esc(miss)}.</p><div class="actions">${!b?'<button class="btn primary" data-go="batches">Sheets</button>':'<button class="btn primary" data-go="header">Header</button>'}${b&&!b.h.dev?'<button class="btn" data-go="setup">Setup (iPad code)</button>':''}</div></div>`;
+    el.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>show(x.dataset.go));return}
+  if(!TILES[S.cur.focus])S.cur.focus='tl';withCodes(S.cur);
+  el.className='entry';
+  el.innerHTML=`<div class="panel col-sp" id="pSp"></div><div class="panel col-pad" id="pPad"></div><div class="panel col-attr" id="pAttr"></div><div class="panel recent" id="pRec"></div>`;
+  renderEntry();el.onclick=entryClick;el.oninput=entryInput}
+function renderEntry(){renderSp();renderPad();renderAttr();renderRecent();renderTop()}
+function curCode(){const b=activeB(),c=S.cur;if(c.editId){const f=S.fish.find(x=>x.id===c.editId);if(f)return f.code}return nextCode(b)}
+function gsiOf(o){const g=parseFloat(o.gwt),w=isNA(o.wt)?NaN:parseFloat(o.wt);return isFinite(g)&&isFinite(w)&&w>0?(g/w*100).toFixed(2):''}
+function renderSp(){const b=activeB(),c=S.cur,edit=!!c.editId,n=bFish(b.id).length;
+  const sp=spBy(c.sp);
+  $('#pSp').innerHTML=`<div class="codebox${edit?' edit':''}"><span class="lbl">${edit?'Editing octopus':'Sample ID · specimen '+(n+1)}</span><b>${esc(curCode())}</b>${edit?'<span class="small">Changes save over this octopus</span>':''}</div>
+  <span class="lbl">Species</span><div class="splist">${BASE_SP.map(s=>`<button class="btn sp" data-sp="${s.key}" aria-pressed="${c.sp===s.key}"><span class="n">${esc(s.other?'Other species':s.common)}</span><span class="s">${esc(s.other?'type the name':s.sci)}</span></button>`).join('')}</div>
+  ${sp&&sp.other?`<input class="txt" id="e_spo" data-e="spOther" placeholder="Which species? (required)" value="${esc(c.spOther)}" autocomplete="off">`:''}
+  <div class="group"><span class="lbl">Arms intact (count)</span><div class="seg c9 arms">${[0,1,2,3,4,5,6,7,8].map(a=>`<button class="btn" data-arms="${a}" aria-pressed="${String(c.arms)===String(a)}">${a}</button>`).join('')}</div></div>`}
+function tileHTML(k){const c=S.cur,t=TILES[k],v=c[k],dis=k==='swt'&&!c.stTaken;
+  return `<button class="tile${c.focus===k?' on':''}${v!==''?' has':''}" data-tile="${k}"${dis?' disabled':''}><span class="tl"><span>${t.l}</span><span>${t.u}</span></span><span class="tv${v===''||isNA(v)?' empty':''}">${v===''?(k==='swt'&&c.stTaken&&!c.swtFree?'0.':'—'):esc(v)}</span></button>`}
+function renderPad(){const c=S.cur,t=TILES[c.focus]||TILES.tl;
+  $('#pPad').innerHTML=`<div class="tiles">${TILE_ORDER.map(tileHTML).join('')}</div>
+  <div class="keypad">${['1','2','3','4','5','6','7','8','9','.','0','DEL'].map(k=>`<button class="btn${k==='DEL'?' fn':''}" data-k="${k}"${k==='.'&&!t.dp?' disabled':''}>${k==='DEL'?'⌫ Back':k}</button>`).join('')}
+    <button class="btn fn" data-k="CLR">Clear</button><button class="btn fn" data-k="NA">NA</button><button class="btn next" data-k="NEXT">Next ▶</button></div>
+  <div class="gsi"><span class="lbl">GSI (gonad wt ÷ total wt × 100)</span><b id="gsiV">${gsiOf(c)?esc(gsiOf(c))+' %':'—'}</b></div>`}
+function renderAttr(){const c=S.cur,edit=!!c.editId,st=STAGES[c.sex]||[];
+  const w=c.warn||[];
+  $('#pAttr').innerHTML=`<div class="group"><span class="lbl">Sex</span><div class="seg c3" data-f="sex">${SEX.map(([v,l])=>`<button class="btn" data-sex="${v}" data-v="${v}" aria-pressed="${c.sex===v}">${l}</button>`).join('')}</div></div>
+  <div class="group"><span class="lbl">Gonad stage${c.sex==='F'?' (female I–IV)':c.sex==='M'?' (male I–III)':' (pick sex first)'}</span>
+    <div class="seg c4 stg4">${(st.length?st:STAGES.F).map(([n,r,d])=>`<button class="btn" data-stage="${n}" aria-pressed="${String(c.stage)===n}"${st.length?'':' disabled'} title="${esc(d)}"><b>${r}</b><small>${esc(d.length>34?d.slice(0,32)+'…':d)}</small></button>`).join('')}</div></div>
+  <div class="group"><span class="lbl">Stylet sample</span><div class="vial"><button class="btn tog" data-tog="stTaken" aria-pressed="${c.stTaken}">Stylet<small>${c.stTaken?'taken':'not taken'}</small></button>
+    <label class="pfx${c.stTaken?'':' off'}"><span>${PFX.stylet}</span><input class="txt" id="e_st" data-e="stylet" value="${esc(stripPfx('stylet',c.stylet))}" placeholder="${c.stTaken?'label no.':''}"${c.stTaken?'':' disabled'} inputmode="numeric" autocomplete="off" autocapitalize="characters" aria-label="Stylet label number"></label>
+    <button class="btn mini" data-act="skipSt"${c.stTaken&&c.stylet&&!edit?'':' disabled'}>Skip vial</button></div></div>
+  <div class="group"><span class="lbl">Genetics sample</span><div class="vial"><button class="btn tog" data-tog="genTaken" aria-pressed="${c.genTaken}">Genetics<small>${c.genTaken?'taken':'not taken'}</small></button>
+    <label class="pfx${c.genTaken?'':' off'}"><span>${PFX.gcode}</span><input class="txt" id="e_gc" data-e="gcode" value="${esc(stripPfx('gcode',c.gcode))}" placeholder="${c.genTaken?'label no.':''}"${c.genTaken?'':' disabled'} inputmode="numeric" autocomplete="off" autocapitalize="characters" aria-label="Genetics label number"></label>
+    <button class="btn mini" data-act="skipGen"${c.genTaken&&c.gcode&&!edit?'':' disabled'}>Skip vial</button></div>
+    <div class="vial"><button class="btn tog" data-tog="gsub" aria-pressed="${c.gsub}">Subsample<small>${c.gsub?'extra vial':'none'}</small></button>
+    <label class="pfx${c.gsub?'':' off'}"><span>${PFX.gsubCode}</span><input class="txt" id="e_gs" data-e="gsubCode" value="${esc(stripPfx('gsubCode',c.gsubCode))}" placeholder="${c.gsub?'label no.':''}"${c.gsub?'':' disabled'} inputmode="numeric" autocomplete="off" autocapitalize="characters" aria-label="Genetics subsample label number"></label><span></span></div>
+    <span class="small muted">Codes move on by one after each save (a subsample uses the next genetics vial). Check them against the vials in hand.</span></div>
+  <input class="txt" id="e_cmt" data-e="cmt" placeholder="Comment for this octopus" value="${esc(c.cmt)}" autocomplete="off" aria-label="Comment">
+  ${w.length?`<div class="warn" role="alert">Check before saving:<ul>${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  <button class="btn save${w.length&&c.ack?' confirm':edit?' edit':''}" data-act="save">${w.length&&c.ack?'Save anyway':edit?'Update octopus':'Save octopus'}<small>${esc(curCode())}</small></button>
+  ${edit?'<button class="btn" data-act="cancel">Cancel edit</button>':''}`}
+function rowSum(f){return [f.tl&&`TL ${f.tl}`,f.wt&&`${f.wt} g`,f.ml&&`ML ${f.ml}`].filter(Boolean).join(' · ')}
+function renderRecent(){const b=activeB(),all=bFish(b.id),fs=all.slice(-8).reverse(),last=all.slice(-1)[0];
+  $('#pRec').innerHTML=`<div class="actions" style="justify-content:space-between"><span class="lbl">Last octopus on this sheet (${all.length} total) · tap to edit</span><button class="btn mini" data-act="sheet">Full sheet</button></div>
+  ${last?`<div class="lastfish" id="lastFish">Saved #${esc(last.seq)} <b>${esc(last.code)}</b> ${esc(rowSum(last))}</div>`:''}
+  <div class="tblwrap"><table><thead><tr><th>#</th><th>Sample ID</th><th>TL</th><th>Tot wt</th><th>ML</th><th>Man wt</th><th>Arms</th><th>Sex</th><th>Stg</th><th>Gon wt</th><th>GSI</th><th>Species</th><th>Stylet</th><th>Genetics</th><th>Gen. sub</th><th>Comment</th></tr></thead>
+  <tbody>${fs.map(f=>`<tr data-id="${f.id}"${S.cur.editId===f.id?' class="sel"':''}><td>${esc(f.seq)}</td><td class="mono">${esc(f.code)}</td><td class="num">${esc(f.tl)}</td><td class="num">${esc(f.wt)}</td><td class="num">${esc(f.ml)}</td><td class="num">${esc(f.mw)}</td><td class="num">${esc(f.arms)}</td><td>${esc(f.sex)}</td><td>${esc(ROMAN[f.stage]||'')}</td><td class="num">${esc(f.gwt)}</td><td class="num">${esc(gsiOf(f))}</td><td>${esc(spNameF(f))}</td><td class="mono">${esc(f.stylet)}</td><td class="mono">${esc(f.gcode)}</td><td class="mono">${esc(f.gsub?f.gsubCode:'')}</td><td>${esc(f.cmt)}</td></tr>`).join('')||'<tr class="empty"><td colspan="16">No octopus yet.</td></tr>'}</tbody></table></div>`}
+
+function touch(){const c=S.cur;c.ack=false;c.warn=[]}
+function nextTile(k){const c=S.cur,i=TILE_ORDER.indexOf(k);for(let j=1;j<=TILE_ORDER.length;j++){const n=TILE_ORDER[(i+j)%TILE_ORDER.length];if(n==='swt'&&!c.stTaken)continue;return n}return k}
+function key(k){const c=S.cur,f=c.focus,t=TILES[f];let v=c[f]||'';
+  if(k==='NA'){c[f]=isNA(v)?'':NA;touch();renderPad();renderAttr();return}
+  if(isNA(v)&&k!=='NEXT')v='';
+  /* stylet weight starts with "0." so only the decimals are keyed; clearing it lets a whole number be typed */
+  if(f==='swt'&&v===''&&/^\d$/.test(k)&&!c.swtFree)v='0.';
+  if(k==='NEXT'){c.focus=nextTile(f);renderPad();return}
+  if(k==='CLR'){v='';if(f==='swt')c.swtFree=true}else if(k==='DEL'){v=v.slice(0,-1);if(f==='swt'&&v==='')c.swtFree=true}
+  else if(k==='.'){if(!t.dp||v.includes('.'))return;v=(v||'0')+'.'}
+  else{const [a,d]=v.split('.');if(d!=null){if(d.length>=t.dp)return}else if((a||'').length>=t.max)return;v=(v+k).replace(/^0+(?=\d)/,'')}
+  c[f]=v;touch();renderPad();renderAttr()}
+function entryClick(e){const c=S.cur,t=e.target;
+  const sp=t.closest('[data-sp]');if(sp){c.sp=sp.dataset.sp;if(!spBy(c.sp).other)c.spOther='';touch();renderSp();renderAttr();if(spBy(c.sp).other){const i=$('#e_spo');if(i&&!c.spOther)i.focus()}return}
+  const tl=t.closest('[data-tile]');if(tl){c.focus=tl.dataset.tile;renderPad();return}
+  const k=t.closest('[data-k]');if(k){key(k.dataset.k);return}
+  const ar=t.closest('[data-arms]');if(ar){c.arms=ar.dataset.arms;touch();renderSp();renderAttr();return}
+  const sx=t.closest('[data-sex]');if(sx){c.sex=c.sex===sx.dataset.sex?'':sx.dataset.sex;const st=STAGES[c.sex]||[];if(!st.some(x=>x[0]===String(c.stage)))c.stage='';touch();renderAttr();return}
+  const st=t.closest('[data-stage]');if(st){c.stage=String(c.stage)===st.dataset.stage?'':st.dataset.stage;touch();renderAttr();return}
+  const tg=t.closest('[data-tog]');if(tg){const k2=tg.dataset.tog;c[k2]=!c[k2];
+    if(k2==='stTaken'){if(c.stTaken){if(!c.stylet&&!c.editId)c.stylet=S.seq.stylet||''}else{c.stylet='';c.swt='';if(c.focus==='swt')c.focus='tl'}}
+    if(k2==='genTaken'){if(c.genTaken){if(!c.gcode&&!c.editId)c.gcode=S.seq.gen||''}else c.gcode=''}
+    if(k2==='gsub'){if(c.gsub){if(!c.gsubCode)c.gsubCode=(c.genTaken&&c.gcode?incCode(c.gcode):S.seq.gen)||''}else c.gsubCode=''}
+    touch();renderPad();renderAttr();return}
+  const tr=t.closest('tr[data-id]');if(tr){startEdit(tr.dataset.id);return}
+  const a=t.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='skipSt'||act==='skipGen'){const k2=act==='skipSt'?'stylet':'gcode',sk=act==='skipSt'?'stylet':'gen',old=c[k2],nx=incCode(old);
+    if(!nx){toast('That code has no number to count on from. Type the next one');return}
+    S.skipped.push({kind:sk,code:old,t:new Date().toISOString(),sheet:S.active});c[k2]=nx;S.seq[sk]=nx;if(k2==='gcode'&&c.gsub&&c.gsubCode===nx)c.gsubCode=incCode(nx);save();touch();renderAttr();toast(`Skipped ${old}. Next is ${nx}`);return}
+  if(act==='save'){commit();return}
+  if(act==='cancel'){S.cur=withCodes(blankCur(c));renderEntry();return}
+  if(act==='sheet'){show('sheet');return}}
+function entryInput(e){const t=e.target;
+  if(t.dataset.e){S.cur[t.dataset.e]=['stylet','gcode','gsubCode'].includes(t.dataset.e)?addPfx(t.dataset.e,t.value):t.value;if(S.cur.warn.length){S.cur.ack=false}}}
+
+/* checks: soft warnings; a second tap on Save saves anyway */
+function lwFit(sp,exclude){const pts=S.fish.filter(f=>f.sp===sp&&f.id!==exclude&&+f.ml>0&&+f.wt>0).map(f=>[Math.log(+f.ml),Math.log(+f.wt)]);
+  if(pts.length<10)return null;const n=pts.length,mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n;
+  let sxx=0,sxy=0;pts.forEach(([x,y])=>{sxx+=(x-mx)**2;sxy+=(x-mx)*(y-my)});if(!sxx)return null;const b=sxy/sxx,a=my-b*mx;
+  const sd=Math.sqrt(pts.reduce((s,[x,y])=>s+(y-a-b*x)**2,0)/Math.max(1,n-2));return {a,b,sd,n}}
+function checks(c){const w=[],N=k=>c[k]===''||c[k]==null||isNA(c[k])||c[k]==='0.'?null:+c[k];const tl=N('tl'),wt=N('wt'),ml=N('ml'),mw=N('mw'),gwt=N('gwt'),swt=N('swt');
+  if(tl==null&&ml==null)w.push('No length recorded (total or mantle length)');
+  if(wt==null&&!isNA(c.wt)&&mw==null)w.push('No weight recorded (total or mantle weight)');
+  Object.entries(LIMITS).forEach(([k,[lim,l,u]])=>{const v=N(k);if(v!=null&&v>lim)w.push(`${l} ${v} ${u} is over ${lim} ${u}`)});
+  if(tl!=null&&ml!=null&&ml>=tl)w.push(`Mantle length (${ml}) is not less than total length (${tl})`);
+  if(wt!=null&&mw!=null&&mw>=wt)w.push(`Mantle weight (${mw} g) is not less than total weight (${wt} g)`);
+  if(wt!=null&&gwt!=null&&gwt>=wt)w.push(`Gonad weight (${gwt} g) is not less than total weight (${wt} g)`);
+  if(mw!=null&&gwt!=null&&gwt>=mw)w.push(`Gonad weight (${gwt} g) is not less than mantle weight (${mw} g)`);
+  if(wt!=null&&swt!=null&&swt>=wt)w.push(`Stylet weight (${swt} g) is not less than total weight`);
+  if(!c.sex)w.push('Sex not entered');
+  if(c.sex&&c.sex!=='U'&&!c.stage)w.push('Gonad stage not entered');
+  if(c.sex==='U'&&gwt!=null)w.push('Gonad weight entered but sex is Unknown');
+  const g=gsiOf(c);if(g!==''&&+g>25)w.push(`GSI ${g} % is very high: check gonad and total weight`);
+  if(spBy(c.sp)&&spBy(c.sp).other&&!String(c.spOther||'').trim())w.push("Species 'Other' chosen without a name");
+  if(c.stTaken&&!c.stylet)w.push('Stylet marked as taken but no stylet code');
+  if(c.stTaken&&swt==null)w.push('Stylet weight not entered');
+  if(!c.stTaken&&swt!=null)w.push('Stylet weight entered but stylet not taken');
+  if(c.genTaken&&!c.gcode)w.push('Genetics marked as taken but no genetics code');
+  if(codeUsed('stylet',c.stTaken&&c.stylet,c.editId))w.push(`Stylet code ${c.stylet} is already used on another octopus`);
+  if(c.genTaken&&c.gcode&&(codeUsed('gcode',c.gcode,c.editId)||codeUsed('gsubCode',c.gcode,c.editId)))w.push(`Genetics code ${c.gcode} is already used on another octopus`);
+  if(c.gsub&&!c.gsubCode)w.push('Genetics subsample selected but no subsample code');
+  if(c.gsub&&c.gsubCode&&c.gsubCode===c.gcode)w.push('Genetics subsample code is the same as the main genetics code');
+  if(c.gsub&&c.gsubCode&&(codeUsed('gcode',c.gsubCode,c.editId)||codeUsed('gsubCode',c.gsubCode,c.editId)))w.push(`Subsample code ${c.gsubCode} is already used on another octopus`);
+  if(String(c.arms)!=='8')w.push(`Only ${c.arms} arms intact: is that right?`);
+  if(wt!=null&&wt>0&&ml!=null&&ml>0){const fit=lwFit(c.sp,c.editId);if(fit){const pred=fit.a+fit.b*Math.log(ml),r=Math.log(wt)-pred,lim=Math.max(3*fit.sd,0.25);
+    if(Math.abs(r)>lim)w.push(`Total weight ${wt} g is unusual for a ${ml} mm mantle (about ${Math.round(Math.exp(pred))} g expected from ${fit.n} octopus on this iPad)`)}}
+  return w}
+const FIELDS=['sp','spOther','tl','wt','ml','mw','gwt','swt','arms','sex','stage','stTaken','stylet','genTaken','gcode','gsub','gsubCode','cmt'];
+function commit(){const b=activeB(),c=S.cur,miss=codeMissing(b);if(miss){toast(miss);return}
+  if(c.swt==='0.')c.swt='';if(!c.stTaken){c.stylet='';c.swt=''}if(!c.genTaken)c.gcode='';if(!c.gsub)c.gsubCode='';
+  const old=c.editId?S.fish.find(f=>f.id===c.editId):null;
+  const w=checks(c);
+  if(w.length&&!c.ack){c.warn=w;c.ack=true;renderAttr();return}
+  const now=new Date();
+  const fill=f=>{FIELDS.forEach(k=>f[k]=c[k]);f.gsi=gsiOf(c)};
+  if(old){fill(old);old.edited=now.toISOString();save();toast(`Updated ${old.code}`);
+    S.cur=withCodes(blankCur(c));renderEntry();return}
+  const code=nextCode(b),f={id:uid(),batch:b.id,seq:Math.max(0,...bFish(b.id).map(x=>+x.seq||0))+1,code,ts:now.toISOString(),tsl:localDT(now),edited:''};
+  fill(f);S.fish.push(f);S.issued[code]={b:b.id,f:f.id,t:f.ts,st:'active'};b.done=false;
+  if(f.stTaken&&f.stylet)S.seq.stylet=incCode(f.stylet)||'';
+  if(f.genTaken&&f.gcode)S.seq.gen=incCode(f.gcode)||'';
+  if(f.gsub&&f.gsubCode)S.seq.gen=incCode(f.gsubCode)||S.seq.gen;
+  save();
+  S.cur=withCodes(Object.assign(blankCur(c),{focus:'tl'}));renderEntry();
+  const lf=$('#lastFish');if(lf){lf.classList.remove('flash');void lf.offsetWidth;lf.classList.add('flash')}
+  toast(`Saved #${f.seq} ${code}`)}
+function startEdit(id){const f=S.fish.find(x=>x.id===id);if(!f)return;if(S.active!==f.batch)activate(f.batch);
+  const c=blankCur();FIELDS.forEach(k=>{if(f[k]!=null)c[k]=f[k]});c.editId=f.id;S.cur=c;
+  if(view!=='entry')show('entry');else renderEntry();toast(`Editing ${f.code}`)}
+
+/* ================= SHEET VIEW ================= */
+function viewSheet(){const el=$('#view');el.className='page';const b=activeB();
+  if(!b){el.innerHTML=`<h2>Sheet view</h2><p class="note">No sheet is open.</p>`;return}
+  const fs=bFish(b.id),h=b.h,miss=hdrMissing(b);
+  const procN=procNames(h);
+  el.innerHTML=`<h2>Sheet · ${esc(sheetTitle(b))}</h2>
+  <div class="panel"><div class="tblwrap"><table><tbody>
+    <tr><th>Location</th><td>${esc(h.location)}</td><th>Survey</th><td>${esc([h.surveyType,h.surveyNo&&('no. '+h.surveyNo),h.method].filter(Boolean).join(' · '))}</td></tr>
+    <tr><th>Site</th><td>${esc(h.site)}</td><th>Processed by</th><td>${esc(procN)}</td></tr>
+    <tr><th>Depth (m)</th><td>${esc(h.depth)}</td><th>Date processed</th><td>${esc(dmy(h.procDate))}</td></tr>
+    <tr><th>Date collected</th><td>${esc(dmy(h.dateCol))}</td><th>Logbook sheet / invoice no.</th><td>${esc(h.logbook)}</td></tr>
+    <tr><th>Vessel</th><td>${esc(h.vessel)}</td><th>Data entered by</th><td>${esc(scribeName(h))}</td></tr>
+  </tbody></table></div>${miss.length?`<p class="warn">Header still to fill: ${esc(miss.join(', '))}</p>`:''}</div>
+  <div class="actions"><button class="btn primary" id="toE">Octopus entry</button><button class="btn" id="toH">Header</button></div>
+  <p class="note">Tap an octopus to edit it. <b>Delete</b> asks you to confirm; a deleted sample ID is never issued again.</p>
+  <div class="panel"><div class="tblwrap"><table><thead><tr><th></th><th>#</th><th>Sample ID</th><th>Mantle L (mm)</th><th>Mantle Wt (g)</th><th>Total L (mm)</th><th>Total Wt (g)</th><th>Sex</th><th>Gonad stage</th><th>Gonad Wt (g)</th><th>Species</th><th>Stylet code</th><th>Stylet Wt (g)</th><th>GSI (%)</th><th>Arms</th><th>Genetics code</th><th>Genetics subsample</th><th>Comments</th></tr></thead>
+  <tbody id="shBody">${fs.map(f=>`<tr data-id="${f.id}"><td><div class="delcell"><button class="btn mini danger" data-del="${f.id}">Delete</button></div></td><td>${esc(f.seq)}</td><td class="mono">${esc(f.code)}</td><td class="num">${esc(f.ml)}</td><td class="num">${esc(f.mw)}</td><td class="num">${esc(f.tl)}</td><td class="num">${esc(f.wt)}</td><td>${esc(f.sex)}</td><td>${esc(ROMAN[f.stage]||'')}</td><td class="num">${esc(f.gwt)}</td><td>${esc(spNameF(f))}</td><td class="mono">${esc(f.stylet)}</td><td class="num">${esc(f.swt)}</td><td class="num">${esc(gsiOf(f))}</td><td class="num">${esc(f.arms)}</td><td class="mono">${esc(f.gcode)}</td><td class="mono">${esc(f.gsub?f.gsubCode:'')}</td><td>${esc(f.cmt)}</td></tr>`).join('')||'<tr class="empty"><td colspan="18">No octopus yet.</td></tr>'}</tbody></table></div></div>`;
+  $('#toE').onclick=()=>show('entry');$('#toH').onclick=()=>show('header');
+  const body=$('#shBody');let timer=null,askAt=0;
+  const restore=()=>{clearTimeout(timer);body.querySelectorAll('tr.confirmrow').forEach(x=>x.remove());body.querySelectorAll('[data-no]').forEach(x=>{x.outerHTML=`<button class="btn mini danger" data-del="${x.dataset.no}">Delete</button>`})};
+  body.onclick=e=>{const del=e.target.closest('[data-del]');
+    if(del){restore();const f=S.fish.find(x=>x.id===del.dataset.del);if(!f)return;
+      del.outerHTML=`<button class="btn mini" data-no="${f.id}">Cancel</button>`;askAt=Date.now();
+      const tr=body.querySelector(`tr[data-id="${f.id}"]`),cr=document.createElement('tr');cr.className='confirmrow';
+      cr.innerHTML=`<td colspan="18"><div class="confirmbar" style="justify-content:flex-start"><button class="btn mini danger solid" data-yes="${f.id}">Yes, delete</button><span class="delq">Delete #${esc(f.seq)} ${esc(f.code)}${f.tl?' TL '+esc(f.tl)+' mm':''}? This cannot be undone.</span></div></td>`;
+      tr.after(cr);timer=setTimeout(restore,10000);return}
+    const yes=e.target.closest('[data-yes]');
+    if(yes){if(Date.now()-askAt<700)return;clearTimeout(timer);const f=S.fish.find(x=>x.id===yes.dataset.yes);
+      if(f){S.fish=S.fish.filter(x=>x.id!==f.id);if(S.issued[f.code])S.issued[f.code].st='deleted';if(S.cur.editId===f.id)S.cur=withCodes(blankCur(S.cur));save();toast(`Deleted ${f.code}. That ID will not be reused`);viewSheet()}return}
+    if(e.target.closest('[data-no]')){restore();return}
+    if(e.target.closest('.delcell')||e.target.closest('.confirmrow'))return;
+    const tr=e.target.closest('tr[data-id]');if(tr)startEdit(tr.dataset.id)}}
+
+/* ================= EXPORT ================= */
+const q=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const TF=v=>v?'TRUE':'FALSE';
+const staffName=i=>{const p=S.staff.find(x=>x.init===i);return p?p.name:i};
+const procNames=h=>(h.procBy||[]).map(staffName).join('; ');
+const scribeName=h=>h.scribe?staffName(h.scribe):'';
+/* Dates as DD/MM/YYYY (as on the paper sheet). Blank, never 0, for anything not collected. */
+const BCOLS=[['Location',b=>b.h.location],['Site',b=>b.h.surveyType==='Population'?b.h.site:''],['Depth (m)',b=>b.h.depth],['Date collected',b=>dmy(b.h.dateCol)],['Vessel',b=>b.h.vessel],
+  ['Survey type',b=>b.h.surveyType],['Survey no.',b=>b.h.surveyType==='Depletion'?pad3(b.h.surveyNo):''],['Method',b=>b.h.surveyType==='Depletion'?b.h.method:''],
+  ['Processed by',b=>procNames(b.h)],['Date processed',b=>dmy(b.h.procDate)],['Logbook sheet / invoice no.',b=>b.h.logbook],['Data entered by',b=>scribeName(b.h)],['iPad code',b=>b.h.dev],
+  ['Sheet comments',b=>b.h.comments],['No. octopus',b=>bFish(b.id).length],['Sheet complete',b=>TF(b.done)],['App_SheetID',b=>b.id]];
+/* Octopus columns follow the paper sheet, left to right. */
+const FCOLS=[['Specimen #',f=>f.seq],['Sample ID',f=>f.code],['Mantle Length (mm)',f=>f.ml],['Mantle Weight (g)',f=>f.mw],['Total Length (mm)',f=>f.tl],['Total Weight (g)',f=>f.wt],
+  ['Sex',f=>f.sex],['Gonad Stage',f=>f.stage],['Gonad Weight (g)',f=>f.gwt],['Species',f=>spNameF(f)],
+  ['Stylet Code',f=>f.stTaken?f.stylet:''],['Stylet Wt (g)',f=>f.swt],['GSI (%)',f=>gsiOf(f)],['Arm Condition',f=>f.arms],['Genetics Sample Code',f=>f.genTaken?f.gcode:''],['Genetics Subsample Code',f=>f.gsub?f.gsubCode:''],['Comments',f=>f.cmt],
+  ['Time entered',f=>f.tsl?f.tsl.slice(11):''],['App_OctopusID',f=>f.id]];
+const bOf=f=>S.batches.find(b=>b.id===f.batch)||{h:{}};
+function scoped(scope){const bs=scope==='all'?S.batches:S.batches.filter(b=>b.id===S.active);const ids=new Set(bs.map(b=>b.id));return {bs,fs:S.fish.filter(f=>ids.has(f.batch)).sort((a,b)=>a.batch===b.batch?(a.seq-b.seq):0)}}
+function rows(kind,scope){const {bs,fs}=scoped(scope);
+  if(kind==='sheets')return [BCOLS.map(c=>c[0]),...bs.map(b=>BCOLS.map(c=>c[1](b)))];
+  const bc=BCOLS.filter(c=>!['No. octopus','Sheet complete'].includes(c[0]));
+  return [[...bc.map(c=>c[0]),...FCOLS.map(c=>c[0])],...fs.map(f=>{const b=bOf(f);return [...bc.map(c=>c[1](b)),...FCOLS.map(c=>c[1](f))]})]}
+const csv=(kind,scope)=>rows(kind,scope).map(r=>r.map(q).join(',')).join('\r\n');
+const tsv=(kind,scope)=>rows(kind,scope).map(r=>r.map(v=>String(v==null?'':v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\r\n');
+let exKind='octopus',exScope='active';
+function viewExport(){const el=$('#view');el.className='page';const top=window.top===window.self;const txt=csv(exKind,exScope),dups=dupCodes(),b=activeB();
+  const sc=scoped(exScope),incomplete=sc.bs.filter(x=>hdrMissing(x).length);
+  el.innerHTML=`<h2>Export</h2>
+  ${dups.length?`<div class="dupe">Duplicate sample IDs on this iPad: ${esc(dups.join(', '))}. Fix before importing.</div>`:''}
+  ${incomplete.length?`<div class="warn">${incomplete.length} sheet(s) have header fields still to fill (${esc(incomplete.map(x=>sheetTitle(x)).slice(0,3).join('; '))}). Fill them in first if you can.</div>`:''}
+  <div class="tabs">${[['octopus','Octopus: one row per octopus (with sheet header)'],['sheets','Sheets: one row per sheet header']].map(([k,l])=>`<button class="btn" data-ex="${k}" aria-pressed="${exKind===k}">${l}</button>`).join('')}</div>
+  <div class="tabs">${[['active','This sheet'],['all','All sheets']].map(([k,l])=>`<button class="btn" data-sc="${k}" aria-pressed="${exScope===k}">${l}</button>`).join('')}</div>
+  <p class="note">Columns follow the paper lab sheet. Dates are DD/MM/YYYY, depth in metres, gonad stage as 1 to 4 (I to IV), GSI = gonad weight ÷ total weight × 100. Anything not collected is blank, never 0.</p>
+  <textarea class="csv" id="csvOut" readonly aria-label="CSV output">${esc(txt)}</textarea>
+  <div class="actions">${top?'<button class="btn primary" id="dlCsv">Save CSV file</button>':''}<button class="btn" id="copyCsv">Copy CSV</button><button class="btn" id="copyTsv">Copy for spreadsheet (paste into Excel)</button><button class="btn" id="fullBk">Full backup file</button></div>
+  ${top?'':'<p class="note">In this preview, use Copy. The installed app also saves the CSV to Files or shares it to Mail.</p>'}`;
+  el.querySelectorAll('[data-ex]').forEach(x=>x.onclick=()=>{exKind=x.dataset.ex;viewExport()});
+  el.querySelectorAll('[data-sc]').forEach(x=>x.onclick=()=>{exScope=x.dataset.sc;viewExport()});
+  $('#copyCsv').onclick=()=>copyText($('#csvOut').value,'CSV copied',$('#csvOut'));
+  $('#copyTsv').onclick=()=>copyText(tsv(exKind,exScope),'Copied. Paste into the first cell in Excel');
+  if(top)$('#dlCsv').onclick=()=>{const tag=exScope==='all'?'all':(b?idPrefix(b.h).replace(/_$/,'')||'sheet':'sheet');const name=`octopus_${exKind}_${tag}_${stampName()}.csv`;
+    shareFiles([new File(['﻿'+csv(exKind,exScope)],name,{type:'text/csv'})],name,'CSV saved')};
+  $('#fullBk').onclick=()=>fullBackup()}
+
+/* ================= SETUP ================= */
+function viewSetup(){const el=$('#view');el.className='page';
+  el.innerHTML=`<h2>Setup</h2>
+  <div class="panel"><span class="lbl">This iPad</span>
+    <div class="form"><div class="field"><label for="s_dn">iPad name (goes in backup file names)</label><input id="s_dn" value="${esc(S.devName)}" placeholder="e.g. Lab iPad 1" autocomplete="off"></div>
+    <div class="field"><label for="s_dc">iPad code for sample IDs (1 to 4 letters/digits)</label><input id="s_dc" value="${esc(S.devCode)}" maxlength="4" placeholder="e.g. K1" autocomplete="off" style="text-transform:uppercase;font-family:var(--f-mono);font-size:22px"></div></div>
+    <p class="note">Each iPad needs its own code. It goes into every sample ID (e.g. DEP_2026_ESP_003_A_<b>K1</b>_001). Changing it only affects sheets with no octopus yet.</p>
+    <div class="actions"><button class="btn primary" id="s_save">Save</button></div></div>
+  <div class="panel"><span class="lbl">Vial code sequences</span>
+    <p class="note">The next stylet and genetics codes this iPad will offer. Set these at the start of a new roll of pre-printed labels. They also move on automatically after each octopus, and when you tap Skip vial.</p>
+    <div class="form"><div class="field"><label for="s_st">Next stylet label number</label><label class="pfx"><span>${PFX.stylet}</span><input id="s_st" value="${esc(stripPfx('stylet',S.seq.stylet))}" inputmode="numeric" autocomplete="off" autocapitalize="characters" style="font-family:var(--f-mono);font-size:20px"></label></div>
+    <div class="field"><label for="s_gc">Next genetics label number</label><label class="pfx"><span>${PFX.gcode}</span><input id="s_gc" value="${esc(stripPfx('gcode',S.seq.gen))}" inputmode="numeric" autocomplete="off" autocapitalize="characters" style="font-family:var(--f-mono);font-size:20px"></label></div></div>
+    <div class="actions"><button class="btn primary" id="s_seq">Save codes</button></div>
+    ${S.skipped.length?`<p class="note">Skipped vials (${S.skipped.length}): ${esc(S.skipped.slice(-12).map(x=>x.code).join(', '))}${S.skipped.length>12?' …':''}</p>`:''}</div>
+  <div class="panel"><span class="lbl">Staff</span>
+    <div id="staffList" class="group">${S.staff.map((p,i)=>`<div class="staffrow"><span>${esc(p.name)}</span><span style="font-family:var(--f-mono)">${esc(p.init)}</span><button class="btn mini danger" data-rmst="${i}">Remove</button></div>`).join('')||'<p class="note">No staff yet.</p>'}</div>
+    <div class="staffrow"><input class="txt" id="st_n" placeholder="Name" autocomplete="off"><input class="txt" id="st_i" placeholder="Initials" maxlength="4" style="text-transform:uppercase" autocomplete="off"><button class="btn mini" id="st_add">Add</button></div></div>
+  <div class="panel listedit"><span class="lbl">Header lists</span>
+    <p class="note">One per line. Locations need a short code for the sample ID after a comma, e.g. <b>Esperance, ESP</b>. Changing a code only affects new sheets.</p>
+    <div class="form"><div class="field"><label for="l_loc">Locations</label><textarea id="l_loc">${esc(S.lists.location.map(x=>x[0]+', '+x[1]).join('\n'))}</textarea></div>
+    <div class="field"><label for="l_site">Sites</label><textarea id="l_site">${esc(S.lists.site.join('\n'))}</textarea></div>
+    <div class="field"><label for="l_ves">Vessels</label><textarea id="l_ves">${esc(S.lists.vessel.join('\n'))}</textarea></div></div>
+    <div class="actions"><button class="btn primary" id="l_save">Save lists</button></div></div>
+  <div class="actions"><span class="note">OctoLog version <b>${APP_VERSION}</b></span><button class="btn" id="chkUpd">Check for updates</button></div>
+  <div class="panel"><span class="lbl">Data on this iPad</span><p class="note" id="storeInfo">Checking storage…</p>
+    <div class="actions"><button class="btn primary" id="bkNow3">Full backup now</button><button class="btn danger" id="clrAll">Clear all data</button></div></div>
+  <div class="panel"><span class="lbl">Restore from a backup file</span>
+    <p class="note">Choose an <b>${BK_PREFIX}….json</b> file. You see what is in it before anything changes.</p>
+    <input type="file" id="rsFile" accept=".json,application/json" aria-label="Backup file"><div id="rsOut"></div></div>`;
+  storeInfo();
+  $('#s_save').onclick=()=>{const dc=$('#s_dc').value.trim().toUpperCase();if(dc&&!/^[A-Z0-9]{1,4}$/.test(dc)){toast('iPad code: 1 to 4 letters or digits');return}
+    S.devName=$('#s_dn').value.trim();S.devCode=dc;S.batches.forEach(b=>{if(!bFish(b.id).length)b.h.dev=dc});save();toast('Saved');renderTop()};
+  $('#s_seq').onclick=()=>{S.seq.stylet=addPfx('stylet',$('#s_st').value);S.seq.gen=addPfx('gcode',$('#s_gc').value);
+    if(!S.cur.editId){S.cur.stylet=S.cur.stTaken?S.seq.stylet:'';S.cur.gcode=S.cur.genTaken?S.seq.gen:''}save();toast('Next codes saved')};
+  $('#l_save').onclick=()=>{const lines=id=>$(id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const locs=lines('#l_loc').map(l=>{const [n,c]=l.split(',').map(x=>(x||'').trim());return [n,(c||n.replace(/[^A-Za-z0-9]/g,'').slice(0,3)).toUpperCase()]});
+    const codes=locs.map(x=>x[1]);if(new Set(codes).size!==codes.length){toast('Two locations share a code. Give each its own');return}
+    S.lists.location=locs;S.lists.site=[...new Set(lines('#l_site'))];S.lists.vessel=[...new Set(lines('#l_ves'))];save();toast('Lists saved');viewSetup()};
+  $('#st_add').onclick=()=>{const n=$('#st_n').value.trim(),i=$('#st_i').value.trim().toUpperCase();
+    if(!n||!/^[A-Z]{1,4}$/.test(i)){toast('Enter a name and 1 to 4 letter initials');return}if(S.staff.some(p=>p.init===i)){toast(i+' is already used');return}
+    S.staff.push({name:n,init:i});save();viewSetup()};
+  $('#staffList').onclick=ev=>{const x=ev.target.closest('[data-rmst]');if(!x)return;armed(x,'Tap again',()=>{S.staff.splice(+x.dataset.rmst,1);save();viewSetup()})};
+  $('#chkUpd').onclick=async()=>{if(!window.checkForUpdate){toast('Updates apply to the installed app, not this preview');return}
+    toast('Checking…');const r=await window.checkForUpdate();
+    toast({latest:`You have the latest version (${APP_VERSION})`,downloading:'New version downloading. A restart button will appear',ready:'Update ready. Tap the green button to restart',offline:'No internet. Try again later',none:'Open the app from the home-screen icon to get updates'}[r]||'Checked')};
+  $('#bkNow3').onclick=()=>fullBackup();
+  $('#clrAll').onclick=ev=>armed(ev.target,'Tap again to erase everything',()=>{const keep={devName:S.devName,devCode:S.devCode,staff:S.staff,lists:S.lists,ui:S.ui,issued:S.issued,seq:S.seq,skipped:S.skipped};
+    S=Object.assign(fresh(),keep);save();toast('All sheets and octopus cleared (issued IDs are still remembered)');viewSetup();renderTop()});
+  $('#rsFile').onchange=ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>previewRestore(String(rd.result));rd.onerror=()=>toast('Could not read that file');rd.readAsText(f)}}
+async function storeInfo(){const el=$('#storeInfo');if(!el)return;let used='',pers='unknown';
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();used=`${(e.usage/1e6).toFixed(1)} MB used of about ${Math.round(e.quota/1e6)} MB`}}catch(e){}
+  try{if(navigator.storage&&navigator.storage.persisted)pers=(await navigator.storage.persisted())?'granted':'not granted (back up regularly)'}catch(e){}
+  el.innerHTML=`${S.fish.length} octopus on ${S.batches.length} sheet(s); ${Object.keys(S.issued).length} sample IDs issued on this iPad. Main store: <b>${db?(dbOk===false?'last save failed':'OK'):'unavailable'}</b> · Second copy: <b>${lsOk?'OK':'full (main store still saving)'}</b> · Permanent storage: ${pers}${used?' · '+used:''}.`}
+function previewRestore(txt){const out=$('#rsOut');let b;
+  try{b=JSON.parse(txt)}catch(e){out.innerHTML='<p class="warn">That file is not an OctoLog backup.</p>';return}
+  if(!b||b.app!==APP_TAG||!b.state||!Array.isArray(b.state.fish)||!Array.isArray(b.state.batches)){out.innerHTML='<p class="warn">That file is not an OctoLog backup.</p>';return}
+  const B=fillDefaults(JSON.parse(JSON.stringify(b.state))),haveF=new Set(S.fish.map(f=>f.id)),haveB=new Set(S.batches.map(x=>x.id));
+  const nF=B.fish.filter(f=>!haveF.has(f.id)),nB=B.batches.filter(x=>!haveB.has(x.id));
+  const codesHere=new Set(S.fish.map(f=>f.code)),clash=nF.filter(f=>codesHere.has(f.code));
+  out.innerHTML=`<p class="note">Backup from <b>${esc(b.device||'an iPad')}</b>, saved ${esc((b.exportedAt||'').replace('T',' ').slice(0,16))} UTC: <b>${B.batches.length}</b> sheets, <b>${B.fish.length}</b> octopus. This iPad has ${S.batches.length} sheets, ${S.fish.length} octopus.</p>
+   ${clash.length?`<p class="warn">${clash.length} octopus in the backup have sample IDs already used here (e.g. ${esc(clash[0].code)}). They will be added but flagged as duplicates.</p>`:''}
+   <div class="actions"><button class="btn primary" id="rsMerge">Add missing (${nB.length} sheets, ${nF.length} octopus)</button><button class="btn danger" id="rsReplace">Replace everything on this iPad</button></div>
+   <p class="note"><b>Add missing</b> keeps everything here and adds what is only in the backup. <b>Replace</b> makes this iPad an exact copy of the backup, including its next vial codes.</p>`;
+  $('#rsMerge').onclick=()=>{S.fish=S.fish.concat(nF).sort((x,y)=>String(x.ts).localeCompare(String(y.ts)));S.batches=S.batches.concat(nB);
+    Object.keys(B.issued||{}).forEach(c=>{if(!S.issued[c])S.issued[c]=B.issued[c]});
+    (B.staff||[]).forEach(p=>{if(!S.staff.some(x=>x.init===p.init))S.staff.push(p)});save();toast(`Added ${nB.length} sheets and ${nF.length} octopus`);show('batches')};
+  $('#rsReplace').onclick=e=>armed(e.target,'Tap again to replace all data',()=>{const ui=S.ui;S=B;S.ui=ui;
+    if(!S.batches.find(x=>x.id===S.active))S.active=null;applyUi();save();toast(`Restored ${S.fish.length} octopus`);show('batches')})}
+
+/* ---------- boot ---------- */
+document.addEventListener('pointerdown',function(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}},{once:true});
+(async()=>{
+  db=await openDB();
+  const a=db?await idbLoad():null,b=lsLoad();
+  if(a){a.fish.sort((x,y)=>String(x.ts).localeCompare(String(y.ts)));a.fish.forEach(r=>savedJson.set(r.id,JSON.stringify(r)))}
+  const pick=a&&b?((a.savedAt||'')>=(b.savedAt||'')?a:b):(a||b);
+  S=pick?fillDefaults(pick):fresh();
+  applyUi();save();show(S.active&&activeB()?'entry':'batches');
+})();
+})();
+</script>
+<script>
+/* Updates: a new version is fetched fresh from the website (never from the iPad's web cache),
+   then a "Restart to update" button appears. Tapping it reloads into the new version. */
+(function(){if(!('serviceWorker' in navigator))return;
+  function offer(){if(document.getElementById('updBar'))return;const b=document.createElement('button');b.id='updBar';
+    b.textContent='Update downloaded · tap to restart';b.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;min-height:52px;padding:0 22px;border-radius:999px;border:0;font:600 16px system-ui,-apple-system,sans-serif;background:#3ab36a;color:#04200e;box-shadow:0 4px 18px rgba(0,0,0,.35)';
+    b.onclick=()=>{navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.waiting){r.waiting.postMessage('skipWaiting');setTimeout(()=>location.reload(),400)}else location.reload()})};document.body.appendChild(b)}
+  /* never reload by itself (it could interrupt an octopus being keyed); offer a restart instead */
+  navigator.serviceWorker.addEventListener('controllerchange',offer);
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{
+    if(r.waiting&&navigator.serviceWorker.controller)offer();
+    r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer()})});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})});
+  }).catch(()=>{})});
+  window.checkForUpdate=function(){return navigator.serviceWorker.getRegistration().then(r=>{if(!r)return 'none';if(r.waiting){offer();return 'ready'}
+    return r.update().then(()=>new Promise(res=>setTimeout(()=>res(r.installing||r.waiting?'downloading':'latest'),1500)))}).catch(()=>'offline')};
+})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script>
+</body>
+</html>
